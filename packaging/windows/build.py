@@ -24,6 +24,7 @@ def main():
         "pythonw.exe",
         "editor.py",
         "review.py",
+        "finish.py",
         "redact.py",
         "ffmpeg.exe",
         "ffprobe.exe",

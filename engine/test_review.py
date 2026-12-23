@@ -10,11 +10,33 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import review
+import finish
 
 SRC = Path(__file__).resolve().parents[1] / "dev" / "D03.mp4"
 
 
 class ReviewTests(unittest.TestCase):
+    def test_opaque_to_every_corner(self):
+        for style in finish.STYLES:
+            for x, y, r, b in [(0, 0, 80, 50), (78, 48, 80, 50), (9, 4, 68, 35)]:
+                a = np.zeros((50, 80, 3), np.uint8)
+                z = a.copy()
+                z[y:b, x:r] = 255
+                for img in (a, z):
+                    finish.draw(img, (x, y, r, b), style)
+                np.testing.assert_array_equal(a, z)
+
+    def test_stabilize_without_trailing(self):
+        builder = review.Builder()
+        for i, x in enumerate((4, 5, 4, 12)):
+            builder.push(i, [(x, 10, x + 30, 40)])
+        track, = builder.tracks()
+        for t in range(3):
+            self.assertEqual(finish.bounds(track, t), ((4, 10, 35, 40),))
+        self.assertEqual(finish.bounds(track, 3), ((12, 10, 42, 40),))
+        self.assertFalse(finish.bounds(track, 4))
+        self.assertFalse(finish.bounds(replace(track, enabled=False), 2))
+
     def test_exact_union(self):
         builder = review.Builder()
         boxes = [(2, 2, 10, 10), (5, 5, 13, 13), (15, 15, 18, 18)]

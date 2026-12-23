@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Zheyizhen 0.2: local frame editor."""
+"""Zheyizhen 0.3: local frame editor."""
 import ctypes
 import os
 import sys
@@ -21,6 +21,7 @@ import cv2
 from PIL import Image, ImageTk
 from review import Track, scan, export, stamp, apply_masks, Cancelled
 import redact
+import finish
 
 BG = "#0d131c"
 CARD = "#17212e"
@@ -112,13 +113,25 @@ class Editor:
         header = frame(self.root, BG)
         header.pack(fill="x", padx=18, pady=12)
         label(header, "◩  遮一帧", 16, MINT, True).pack(side="left")
-        label(header, " v0.2", 9, MUTED).pack(side="left", padx=(0, 14))
+        label(header, " v0.3", 9, MUTED).pack(side="left", padx=(0, 14))
         self.save_btn = button(header, "导出静音副本  ↗", self.save, True)
         self.save_btn.pack(side="right")
         self.scan_btn = button(header, "自动扫描", self.analyze)
         self.scan_btn.pack(side="right", padx=9)
         self.load_btn = button(header, "打开录屏", self.open_dialog)
         self.load_btn.pack(side="right")
+        self.style = tk.StringVar(value=finish.DEFAULT)
+        self.style_btn = ttk.Combobox(
+            header,
+            width=6,
+            textvariable=self.style,
+            values=tuple(finish.STYLES),
+            state="readonly",
+            font=(FONT, 10),
+        )
+        self.style_btn.pack(side="right", padx=(4, 12), ipady=3)
+        self.style_btn.bind("<<ComboboxSelected>>", self.restyle)
+        label(header, "遮罩", 10, MUTED).pack(side="right")
         self.title = label(header, "尚未打开文件", 10, MUTED)
         self.title.pack(side="left", padx=5)
         bottom = frame(self.root, BG)
@@ -241,7 +254,15 @@ class Editor:
     def note(self, text):
         self.status.configure(text=text)
 
+    def restyle(self, event):
+        if self.tracks:
+            self.dirty = True
+        self.view.focus_set()
+        self.paint()
+        self.note("已切换全片遮罩样式，导出将使用相同效果。")
+
     def controls(self):
+        self.style_btn.configure(state="disabled" if self.busy else "readonly")
         ready = self.cap is not None and not self.busy
         sel = ready and 0 <= self.selected < len(self.tracks)
 
@@ -538,7 +559,7 @@ class Editor:
         self.transform = (dx, dy, s)
         img = self.img.copy()
         if not self.reveal:
-            apply_masks(img, self.tracks, self.idx)
+            apply_masks(img, self.tracks, self.idx, self.style.get())
         rgb = cv2.cvtColor(
             cv2.resize(img, (a, b), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB
         )
@@ -680,8 +701,10 @@ class Editor:
             title="另存打码视频 · 不保留音轨",
         )
         if d:
+            style = self.style.get()
             self.launch(
-                "导出", lambda cb: export(self.src, d, self.meta, self.tracks, cb)
+                "导出",
+                lambda cb: export(self.src, d, self.meta, self.tracks, cb, style),
             )
 
     def stop_job(self):

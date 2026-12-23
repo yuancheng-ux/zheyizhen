@@ -8,6 +8,7 @@ from pathlib import Path
 
 import cv2
 import redact
+import finish
 
 
 class Cancelled(Exception):
@@ -93,10 +94,11 @@ class Builder:
         ]
 
 
-def apply_masks(image, tracks, frame):
+def apply_masks(image, tracks, frame, style="纯黑"):
     for track in tracks:
-        for x, y, r, b in track.at(frame):
-            image[y:b, x:r] = 0
+        boxes = track.at(frame) if style == "纯黑" else finish.bounds(track, frame)
+        for box in boxes:
+            finish.draw(image, box, style)
     return image
 
 
@@ -123,7 +125,7 @@ def scan(src, meta, progress):
         cap.release()
 
 
-def export(src, dest, meta, tracks, progress):
+def export(src, dest, meta, tracks, progress, style="纯黑"):
     src = Path(src).resolve()
     dest = Path(dest).absolute()
     if dest.suffix.lower() != ".mp4":
@@ -182,7 +184,7 @@ def export(src, dest, meta, tracks, progress):
                         ok, img = cap.read()
                         if not ok or img.shape[:2] != (h, w):
                             raise ValueError("无法读取视频帧")
-                        pipe.stdin.write(apply_masks(img, tracks, i).tobytes())
+                        pipe.stdin.write(apply_masks(img, tracks, i, style).tobytes())
                     if cap.read()[0]:
                         raise ValueError("帧数不一致")
                 finally:
