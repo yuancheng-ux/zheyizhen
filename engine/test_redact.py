@@ -10,7 +10,8 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import redact as app
+import detector as app
+import redact
 
 
 class DetectionTests(unittest.TestCase):
@@ -116,19 +117,19 @@ class ExportTests(unittest.TestCase):
                 return None, None
 
             with self.assertRaises(FileExistsError):
-                app.redact(src, src, empty)
+                redact.redact(src, src, empty)
 
             def failed(*args, **kwargs):
                 raise RuntimeError("OCR failed")
 
             with self.assertRaises(RuntimeError):
-                app.redact(src, dst, failed)
+                redact.redact(src, dst, failed)
             self.assertFalse(dst.exists())
-            counts = app.redact(src, dst, empty)
+            counts = redact.redact(src, dst, empty)
             self.assertEqual(counts["frames"], 12)
             self.assertEqual(src.read_bytes(), old)
             with self.assertRaises(FileExistsError):
-                app.redact(src, dst, empty)
+                redact.redact(src, dst, empty)
             info = json.loads(
                 subprocess.check_output(
                     [

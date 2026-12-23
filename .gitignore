@@ -6,3 +6,11 @@ private/
 holdout/
 *.log
 .env*
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+*.exe
+*.mp4
+*.zip

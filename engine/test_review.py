@@ -9,10 +9,8 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import review
+import review, media, pipeline, subprocess
 import finish
-
-SRC = Path(__file__).resolve().parents[1] / "dev" / "D03.mp4"
 
 
 class ReviewTests(unittest.TestCase):
@@ -38,7 +36,7 @@ class ReviewTests(unittest.TestCase):
         builder = review.Builder()
         for i, x in enumerate((4, 5, 4, 12)):
             builder.push(i, [(x, 10, x + 30, 40)])
-        track, = builder.tracks()
+        (track,) = builder.tracks()
         for t in range(3):
             self.assertEqual(finish.bounds(track, t), ((4, 10, 35, 40),))
         self.assertEqual(finish.bounds(track, 3), ((12, 10, 42, 40),))
@@ -71,22 +69,42 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(replace(first, start=2).at(1))
 
     def test_cancel_and_export(self):
-        meta = review.redact.probe(SRC)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        SRC = Path(tmp.name) / "original.mp4"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=white:s=320x240:r=30",
+                "-frames:v",
+                "12",
+                "-c:v",
+                "libx264",
+                str(SRC),
+            ],
+            check=True,
+        )
+        meta = media.probe(SRC)
         track = review.Track("manual", 1, 2, ((10, 10, 90, 65),))
 
         def cancel(i, n):
             if i == 4:
-                raise review.Cancelled()
+                raise pipeline.Cancelled()
 
         with tempfile.TemporaryDirectory() as folder:
             dst = Path(folder) / "masked.mp4"
-            with self.assertRaises(review.Cancelled):
+            with self.assertRaises(pipeline.Cancelled):
                 review.export(SRC, dst, meta, [track], cancel)
             self.assertFalse(list(Path(folder).iterdir()))
             with self.assertRaises(ValueError):
                 review.export(SRC, dst, meta, [replace(track, enabled=False)], cancel)
             review.export(SRC, dst, meta, [track], lambda i, n: None)
-            self.assertEqual(review.redact.probe(dst, True), meta)
+            self.assertEqual(media.probe(dst, True), meta)
             with self.assertRaises(FileExistsError):
                 review.export(SRC, dst, meta, [track], cancel)
             cap = cv2.VideoCapture(str(dst))

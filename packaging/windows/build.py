@@ -22,6 +22,12 @@ def main():
         parser.error("Choose a new .exe outside the staging directory")
     for name in (
         "pythonw.exe",
+        "Zheyizhen.exe",
+        "studio.py",
+        "detector.py",
+        "pipeline.py",
+        "media.py",
+        "temporal.py",
         "editor.py",
         "review.py",
         "finish.py",
@@ -42,7 +48,9 @@ def main():
             p.is_symlink()
             or p.is_junction()
             or "$" in str(rel)
-            or p.suffix.lower() in (".mp4", ".log", ".xml.bak", ".env")
+            or p.suffix.lower()
+            in (".mp4", ".log", ".bak", ".env", ".key", ".pfx", ".p12", ".pem")
+            or p.name.startswith(".env")
         ):
             parser.error(f"Unexpected {rel}")
         command = "RMDir" if p.is_dir() else "Delete"

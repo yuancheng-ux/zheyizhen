@@ -1,14 +1,17 @@
-# Windows x64 本机打包
+# Windows x64 打包
 
-仓库仅提供安装脚本。需要 Python 3.12 和带 MUI2、简体中文资源的 NSIS 3。构建脚本只负责封装已准备并检查过的独立运行目录，不下载依赖，不签名。
+使用带 Tk 的 Python 3.12、.NET Framework 4.x C# 编译器和含简体中文 MUI2 资源的 NSIS 3。构建脚本只封装已准备好的目录，不下载依赖、不自动签名。
 
-1. 在仓库外新建空目录，例如 `C:\build\stage`。解压官方 CPython 3.12 x64 embeddable 包。补入同版本同架构的 `Lib/tkinter`、`tcl`、`_tkinter.pyd`、Tk/Tcl DLL 及所需运行库。将 `python312._pth` 设置为三行，分别为 `python312.zip`、`.`、`Lib`。
-2. 用同版本 Python 的 pip 通过 `--target C:\build\stage` 安装 `engine/requirements.txt` 及依赖。复制 `engine` 下的 `editor.py`、`review.py`、`finish.py`、`redact.py`、`app.ico` 到运行目录根部。加入带 libx264 的 ffmpeg.exe、ffprobe.exe 和所需 DLL。保留各组件许可文件，分发前单独检查各依赖的授权及源码提供义务。
-3. 检查整个目录，确认不含用户文件、缓存、私有数据或其他工具。NSIS 会递归包含该目录，排除 __pycache__ 与 wheel 文件。先用目录里的 python.exe 启动 editor.py 进行扫描和导出测试。
-4. 在仓库根目录执行以下命令，输出路径必须是新文件。
+1. 在仓库外创建干净的运行目录，解压官方 CPython 3.12 x64 embeddable 包。补入同版本的 Lib/tkinter、tcl、_tkinter.pyd、Tcl/Tk DLL 和必需的运行库。将 python312._pth 设置为三行，依次为 python312.zip、点号和 Lib。
+2. 安装 engine/requirements.txt 中的依赖到该目录，复制 engine 下的运行模块和图标，添加 ffmpeg.exe、ffprobe.exe、所需 DLL、项目及第三方许可证和 THIRD-PARTY.txt。排除测试脚本、缓存、签名密钥和所有用户素材。
+3. 在仓库根目录运行下列命令。替换示例路径，输出文件名必须未被占用。发布构建应先对启动程序签名，再封装并签名安装包。
 
 ```powershell
-py -3.12 packaging/windows/build.py C:\build\stage C:\build\Zheyizhen-0.3.1-x64-Setup.exe --makensis C:\NSIS\makensis.exe
+$stage = 'C:\build\stage'
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /platform:x64 /codepage:65001 "/win32icon:$stage\app.ico" "/out:$stage\Zheyizhen.exe" packaging\windows\Launcher.cs
+py -3.12 packaging/windows/build.py $stage C:\build\Zheyizhen-0.4.0-x64-Setup.exe --makensis C:\NSIS\makensis.exe
 ```
 
-安装器写入当前用户的 `%LOCALAPPDATA%\Programs\Zheyizhen-0.3.1`，创建桌面和开始菜单快捷方式。遇到同名目录或快捷方式会停止。关闭编辑器后可在 Windows 已安装的应用中卸载。卸载清单按构建时的文件路径生成，避免将自己的项目文件放进运行目录。
+安装在当前用户的 LocalAppData 下，使用独立版本目录，创建桌面与开始菜单快捷方式。卸载清单按构建时的文件路径生成。运行目录内不要存放自己的项目文件。
+
+发布前核对依赖来源、许可与源码提供义务，验证签名和安装包内容，测试安装、启动、扫描、导出和卸载。项目自签名不提供公共 CA 的身份保证。不要将签名私钥提交到仓库。

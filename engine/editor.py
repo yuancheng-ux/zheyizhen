@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Zheyizhen 0.3.1: local frame editor."""
+"""Zheyizhen 0.4.0: local frame editor."""
 import ctypes
 import os
 import sys
@@ -19,53 +19,28 @@ import queue
 import time
 import cv2
 from PIL import Image, ImageTk
-from review import Track, scan, export, stamp, apply_masks, Cancelled
-import redact
+from review import Track, export, apply_masks
+from pipeline import scan, Cancelled
+from media import stamp, probe
 import finish
 
-BG = "#0d131c"
-CARD = "#17212e"
-SUB = "#223246"
-INK = "#f2f6fa"
-MUTED = "#aec0d2"
-MINT = "#61e3bf"
-GOLD = "#ffc476"
-FONT = "Microsoft YaHei UI"
-
-
-def frame(parent, color=CARD, **kw):
-    return tk.Frame(parent, bg=color, **kw)
-
-
-def label(parent, text, size=10, fg=INK, bold=False, **kw):
-    return tk.Label(
-        parent,
-        text=text,
-        fg=fg,
-        bg=parent["bg"],
-        font=(FONT, size, "bold" if bold else "normal"),
-        **kw,
-    )
-
-
-def button(parent, text, fn, primary=False):
-    return tk.Button(
-        parent,
-        text=text,
-        command=fn,
-        font=(FONT, 10, "bold" if primary else "normal"),
-        padx=11,
-        pady=6,
-        relief="flat",
-        bd=0,
-        cursor="hand2",
-        bg=MINT if primary else SUB,
-        fg=BG if primary else INK,
-        activebackground="#91f5d6",
-        activeforeground=BG,
-        disabledforeground="#758ba2",
-        takefocus=False,
-    )
+from studio import (
+    BG,
+    CARD,
+    SUB,
+    INK,
+    MUTED,
+    MINT,
+    GOLD,
+    FONT,
+    frame,
+    label,
+    button,
+    Swatches,
+    Rows,
+    logo,
+    welcome,
+)
 
 
 def clock(frame, fps):
@@ -85,7 +60,7 @@ class Editor:
         root.geometry(
             f"{min(1280,root.winfo_screenwidth()-60)}x{min(820,root.winfo_screenheight()-95)}"
         )
-        root.minsize(920, 610)
+        root.minsize(960, 640)
         if os.name == "nt" and (BASE / "app.ico").exists():
             root.iconbitmap(str(BASE / "app.ico"))
         self.src = self.cap = self.img = None
@@ -102,6 +77,7 @@ class Editor:
         self.transform = None
         self.mode = "draw"
         self.build()
+        self.home = welcome(root, self.open_dialog)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.bind("<KeyPress>", self.key)
         root.bind("<ButtonRelease-1>", self.hide_original, add="+")
@@ -110,30 +86,22 @@ class Editor:
         self.paint()
 
     def build(self):
-        header = frame(self.root, BG)
-        header.pack(fill="x", padx=18, pady=12)
-        label(header, "◩  遮一帧", 16, MINT, True).pack(side="left")
-        label(header, " v0.3", 9, MUTED).pack(side="left", padx=(0, 14))
+        header = frame(self.root)
+        header.pack(fill="x", pady=(0, 12))
+        self.brand = ImageTk.PhotoImage(logo(32))
+        tk.Label(header, image=self.brand, bg=CARD).pack(
+            side="left", padx=(20, 7), pady=14
+        )
+        label(header, "遮一帧", 14, INK, True).pack(side="left")
+        label(header, "│", 12, "#c7ccdf").pack(side="left", padx=12)
         self.save_btn = button(header, "导出静音副本  ↗", self.save, True)
-        self.save_btn.pack(side="right")
+        self.save_btn.pack(side="right", padx=(0, 18))
         self.scan_btn = button(header, "自动扫描", self.analyze)
         self.scan_btn.pack(side="right", padx=9)
         self.load_btn = button(header, "打开录屏", self.open_dialog)
         self.load_btn.pack(side="right")
-        self.style = tk.StringVar(value=finish.DEFAULT)
-        self.style_btn = ttk.Combobox(
-            header,
-            width=6,
-            textvariable=self.style,
-            values=tuple(finish.STYLES),
-            state="readonly",
-            font=(FONT, 10),
-        )
-        self.style_btn.pack(side="right", padx=(4, 12), ipady=3)
-        self.style_btn.bind("<<ComboboxSelected>>", self.restyle)
-        label(header, "遮罩", 10, MUTED).pack(side="right")
-        self.title = label(header, "尚未打开文件", 10, MUTED)
-        self.title.pack(side="left", padx=5)
+        self.title = label(header, "", 10, MUTED)
+        self.title.pack(side="left")
         bottom = frame(self.root, BG)
         bottom.pack(side="bottom", fill="x", padx=18, pady=(5, 9))
         self.stop_btn = button(bottom, "取消任务", self.stop_job)
@@ -145,16 +113,21 @@ class Editor:
         self.line = tk.Canvas(
             self.root, bg=CARD, height=112, bd=0, highlightthickness=0, cursor="hand2"
         )
-        self.line.pack(side="bottom", fill="x", padx=16, pady=(8, 0))
+        self.line.pack(side="bottom", fill="x", padx=16, pady=(12, 0))
         self.line.bind("<Configure>", lambda e: self.timeline())
         self.line.bind("<Button-1>", self.scrub)
         self.line.bind("<B1-Motion>", self.scrub)
         self.line.bind("<ButtonRelease-1>", lambda e: self.refresh_fields())
         body = frame(self.root, BG)
         body.pack(fill="both", expand=True, padx=16)
-        side = frame(body, width=269)
+        side = frame(body, width=306)
         side.pack(side="right", fill="y", padx=(10, 0))
         side.pack_propagate(False)
+        self.style = tk.StringVar(value=finish.DEFAULT)
+        label(side, "遮罩样式", 11, INK, True).pack(anchor="w", padx=14, pady=(12, 4))
+        self.style_btn = Swatches(side, self.style, self.restyle)
+        self.style_btn.pack(fill="x", padx=10)
+        frame(side, BG, height=1).pack(fill="x", padx=14, pady=(8, 0))
         s = frame(side)
         s.pack(fill="x", padx=12, pady=(10, 5))
         self.badge = label(s, "遮罩  0", 11, INK, True)
@@ -164,7 +137,7 @@ class Editor:
         self.undo_btn = button(s, "撤销", self.undo)
         self.undo_btn.pack(side="right", padx=6)
         info = frame(side)
-        info.pack(side="bottom", fill="x", padx=12, pady=11)
+        info.pack(side="bottom", fill="x", padx=12, pady=8)
         label(info, "生效帧范围   /   含首尾两帧", 9, MUTED).pack(anchor="w")
         row = frame(info)
         row.pack(fill="x", pady=6)
@@ -198,32 +171,18 @@ class Editor:
         self.enable_btn.pack(side="left", expand=True, fill="x", padx=(0, 4))
         self.remove_btn = button(row, "删除遮罩", self.delete)
         self.remove_btn.pack(side="right", expand=True, fill="x")
-        label(side, "选择一项跳转到起始帧", 9, MUTED).pack(
-            anchor="w", padx=12, pady=(0, 5)
-        )
-        wrap = frame(side, BG)
-        wrap.pack(fill="both", expand=True, padx=12)
-        self.items = tk.Listbox(
-            wrap,
-            bg=BG,
-            highlightthickness=0,
-            bd=0,
-            fg=INK,
-            selectbackground="#294d55",
-            activestyle="none",
-            selectforeground="white",
-            font=(FONT, 10),
-            height=3,
-            exportselection=False,
-        )
+        wrap = frame(side)
+        wrap.pack(fill="both", expand=True, padx=10)
+        self.items = Rows(wrap)
         sb = ttk.Scrollbar(wrap, command=self.items.yview)
         sb.pack(side="right", fill="y")
         self.items.configure(yscrollcommand=sb.set)
         self.items.pack(fill="both", expand=True)
-        self.items.bind("<<ListboxSelect>>", self.select)
-        left = frame(body)
+        self.items.bind("<ButtonRelease-1>", self.select)
+        self.items.bind("<KeyRelease>", self.select)
+        left = frame(body, "#191c2c")
         left.pack(fill="both", expand=True)
-        toolbar = frame(left)
+        toolbar = frame(left, "#191c2c")
         toolbar.pack(side="bottom", fill="x", padx=9, pady=9)
         self.buttons = []
         for txt, cmd in [
@@ -234,7 +193,7 @@ class Editor:
             b = button(toolbar, txt, cmd)
             b.pack(side="left", padx=(0, 5))
             self.buttons.append(b)
-        self.time = label(toolbar, "00:00.000", 9, INK)
+        self.time = label(toolbar, "00:00.000", 9, "white")
         self.time.pack(side="left", padx=5)
         self.original = button(toolbar, "按住看原片", lambda: None)
         self.original.pack(side="right")
@@ -243,7 +202,7 @@ class Editor:
         self.edit_btn = button(toolbar, "重画所选", self.rebox)
         self.edit_btn.pack(side="right", padx=6)
         self.view = tk.Canvas(
-            left, bg="#070d15", highlightthickness=0, bd=0, cursor="crosshair"
+            left, bg="#10121f", highlightthickness=0, bd=0, cursor="crosshair"
         )
         self.view.pack(fill="both", expand=True)
         self.view.bind("<Configure>", lambda e: self.paint())
@@ -262,7 +221,7 @@ class Editor:
         self.note("已切换全片遮罩样式，导出将使用相同效果。")
 
     def controls(self):
-        self.style_btn.configure(state="disabled" if self.busy else "readonly")
+        self.style_btn.configure(state="disabled" if self.busy else "normal")
         ready = self.cap is not None and not self.busy
         sel = ready and 0 <= self.selected < len(self.tracks)
 
@@ -284,7 +243,7 @@ class Editor:
             self.edit_btn,
         ]:
             enabled(b, sel)
-        self.items.configure(state="normal" if not self.busy else "disabled")
+        self.items.state(["disabled"] if self.busy else ["!disabled"])
         self.enable_btn.configure(
             text="启用" if sel and not self.tracks[self.selected].enabled else "停用"
         )
@@ -335,7 +294,7 @@ class Editor:
         src = Path(src).resolve()
         if src.suffix.lower() != ".mp4" or not src.is_file():
             raise ValueError("请选择本地 MP4 文件")
-        meta = redact.probe(src)
+        meta = probe(src)
         cap = cv2.VideoCapture(str(src))
         ok, img = cap.read()
         if not ok:
@@ -350,6 +309,9 @@ class Editor:
             meta,
             stamp(src),
         )
+        if self.home is not None:
+            self.home.destroy()
+            self.home = None
         self.w, self.h, self.fps, self.n = meta
         self.idx = self.serial = 0
         self.dirty = self.reveal = False
@@ -367,20 +329,8 @@ class Editor:
         self.refresh()
 
     def refresh(self):
-        self.items.delete(0, "end")
-        for k, t in enumerate(self.tracks):
-            self.items.insert(
-                "end",
-                f"  {t.label}    {t.start+1} – {t.end+1} 帧"
-                + ("" if t.enabled else "  已停用"),
-            )
-            self.items.itemconfigure(
-                k, fg=(MINT if t.auto else GOLD) if t.enabled else MUTED
-            )
-        self.badge.configure(text=f"遮罩  {len(self.tracks)}")
-        if self.selected >= 0:
-            self.items.selection_set(self.selected)
-            self.items.see(self.selected)
+        self.items.update_rows(self.tracks, self.selected)
+        self.badge.configure(text=f"轨迹   {len(self.tracks)}")
         self.refresh_fields()
         self.controls()
         self.paint()
@@ -392,9 +342,12 @@ class Editor:
         self.end.set(str(t.end + 1) if t else "")
 
     def select(self, e):
-        if self.busy or not self.items.curselection():
+        if self.busy or not self.items.selection():
             return
-        self.selected = self.items.curselection()[0]
+        index = int(self.items.selection()[0])
+        if index >= len(self.tracks):
+            return
+        self.selected = index
         self.mode = "draw"
         self.go(self.tracks[self.selected].start)
         self.refresh_fields()
@@ -575,7 +528,7 @@ class Editor:
                 v.create_rectangle(
                     *self.project(x, y),
                     *self.project(r, bot),
-                    outline=MINT if t.auto else GOLD,
+                    outline="#7050ff" if t.auto else "#ec9039",
                     width=2,
                 )
         self.time.configure(
@@ -603,7 +556,7 @@ class Editor:
                 anchor="w" if i == 0 else "e" if i == 5 else "center",
                 font=("Consolas", 10),
             )
-            c.create_line(x, 32, x, 102, fill="#344659")
+            c.create_line(x, 32, x, 102, fill="#dce1f0")
         for i, t in enumerate(self.tracks):
             if not t.enabled:
                 continue
@@ -614,7 +567,7 @@ class Editor:
                 left + (t.end + 1) * scale,
                 y + 18,
                 width=0,
-                fill="#276d68" if t.auto else "#956234",
+                fill="#aba3fd" if t.auto else "#ffcd92",
             )
         if self.selected >= 0:
             t = self.tracks[self.selected]
@@ -624,13 +577,13 @@ class Editor:
                 y,
                 left + (t.end + 1) * scale,
                 y + 18,
-                outline=MINT if t.auto else GOLD,
+                outline="#7050ff" if t.auto else "#ec9039",
                 width=2,
                 dash=() if t.enabled else (4, 3),
             )
         x = left + (self.idx + 0.5) * scale
         c.create_polygon(x - 6, 31, x + 6, 31, x, 40, fill=INK)
-        c.create_line(x, 33, x, 105, fill=INK, width=2)
+        c.create_line(x, 33, x, 105, fill="#362496", width=2)
 
     def scrub(self, e):
         if self.cap and not self.busy:

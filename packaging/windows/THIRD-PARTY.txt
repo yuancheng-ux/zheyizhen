@@ -1,0 +1,31 @@
+Zheyizhen 0.4.0 for Windows x64
+The editor is Apache-2.0. See LICENSE-APACHE-2.0.txt.
+Third-party components retain their own licenses and are not relicensed.
+
+Python 3.12.10 (PSF license, LICENSE.txt) and Tcl/Tk (license.terms)
+https://www.python.org/downloads/release/python-31210/
+https://www.tcl.tk/
+Microsoft Visual C++ Runtime, Microsoft redistributable components
+https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
+
+RapidOCR 1.4.4 (Apache-2.0), PaddleOCR PP-OCRv4 models and classifier
+https://github.com/RapidAI/RapidOCR
+https://github.com/PaddlePaddle/PaddleOCR
+ONNX Runtime 1.22.1 (MIT)
+https://github.com/microsoft/onnxruntime/tree/v1.22.1
+OpenCV 4.12.0.88 headless, including its video I/O plugin
+https://github.com/opencv/opencv-python/tree/4.12.0.88
+NumPy, Pillow, Shapely, GEOS and supporting Python libraries
+See the installed *.dist-info directories and package license files.
+https://pypi.org/  https://libgeos.org/
+
+FFmpeg and ffprobe 9.0.2 essentials by Gyan Doshi (GPL v3).
+Unmodified, invoked as separate executables. See FFmpeg-COPYING.txt.
+Upstream binaries, release information and build configuration
+https://www.gyan.dev/ffmpeg/builds/
+FFmpeg corresponding source
+https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
+https://github.com/FFmpeg/FFmpeg/tree/n9.0.2
+https://code.videolan.org/videolan/x264
+Run ffmpeg.exe -buildconf for the complete configuration.
+FFmpeg is a trademark of Fabrice Bellard.
