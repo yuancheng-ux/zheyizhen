@@ -1,0 +1,58 @@
+[
+  {
+    "id": "D01",
+    "title": "客户资料",
+    "cuts": [],
+    "frames": 120,
+    "fps": 30,
+    "sha256": "c93e5962c54b3b23304ce53f02c20a7b8a7f2a256fc4548fa284b874fcb04b0d",
+    "xml_sha256": "e4862ebacadf5775336c9c7a0b9672839e10aaabc4b37983bf37cf320c1c7036"
+  },
+  {
+    "id": "D02",
+    "title": "终端配置",
+    "cuts": [],
+    "frames": 120,
+    "fps": 30,
+    "sha256": "a6923a512aa48d3018f5669200ce6ea9a360641152fc95d0d6fd48030450db38",
+    "xml_sha256": "77690adfdb2bf86d9f1680bc450649dc3bc3d5bf91d148ce04e774bf217b0a3d"
+  },
+  {
+    "id": "D03",
+    "title": "消息通知",
+    "cuts": [],
+    "frames": 120,
+    "fps": 30,
+    "sha256": "33b3851f1eb20ddfbb469c48823af5af8a965788be0f831f39699097e9584097",
+    "xml_sha256": "3ef4e7d5ec136f2600ea8238b8e8e1ecc6982beff59dc0c1483dcf350ef71a1d"
+  },
+  {
+    "id": "D04",
+    "title": "工单详情",
+    "cuts": [
+      60
+    ],
+    "frames": 120,
+    "fps": 30,
+    "sha256": "72c19eb58d14c930ee3fe0317d93523a37eaec404f0ab40ec16db555dde90202",
+    "xml_sha256": "0635a4bde44a507e2b34eb23fa609632e9201045bba66d37890cf7716d0b3947"
+  },
+  {
+    "id": "D05",
+    "title": "寄送清单",
+    "cuts": [],
+    "frames": 120,
+    "fps": 30,
+    "sha256": "f5c6a23e3150b3f3d86922bb4a7da560d401afa6576d31e25c0ff61023a544b8",
+    "xml_sha256": "a1df38dec2b2fddd3ab8f5dabaa8366f59eb9069b03998ba7f1e8bdb549a0d66"
+  },
+  {
+    "id": "D06",
+    "title": "云端配置",
+    "cuts": [],
+    "frames": 120,
+    "fps": 30,
+    "sha256": "83097f9aa0dae05fdb2a8fe42987c79490c1dbc79949f8e5a2a58ea29fec5721",
+    "xml_sha256": "61eab4e8cb71dbe5175478cf3984a5be1e81cf0d7d25d639ef4c1aff27f5c1e7"
+  }
+]
