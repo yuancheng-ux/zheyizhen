@@ -4,12 +4,16 @@ import numpy as np
 
 # BGR, top to bottom. Colors never depend on the concealed pixels.
 STYLES = {
+    "马赛克": ((160, 138, 119), (218, 204, 187)),
     "雾蓝": ((237, 225, 211), (226, 211, 194)),
     "薄荷": ((221, 234, 187), (210, 221, 159)),
     "夜幕": ((102, 79, 62), (84, 63, 47)),
     "纯黑": None,
 }
-DEFAULT = "雾蓝"
+DEFAULT = "马赛克"
+
+# Anchored to the mask, independent of frame number and underlying text.
+_TILES = np.random.default_rng(406).integers(0, 6, (31, 53)).astype("f") / 5
 
 
 def compact(boxes):
@@ -57,5 +61,12 @@ def draw(image, box, style):
     dy = np.maximum(0, np.maximum(y - pad + radius - yy, yy - (b + pad - 1 - radius)))
     alpha = np.clip(radius + 0.5 - np.hypot(dx.astype("f"), dy.astype("f")), 0, 1)
     alpha[y - top : b - top, x - left : r - left] = 1
-    fill = np.linspace(*colors, bottom - top, dtype="f")[:, None, :]
+    if style == "马赛克":
+        cell = max(4, round(min(height, width) / 64))
+        u = ((xx - x + cell // 2) // cell) % _TILES.shape[1]
+        v = ((yy - y + cell // 2) // cell) % _TILES.shape[0]
+        start, end = np.asarray(colors, dtype="f")
+        fill = start + (end - start) * _TILES[v, u, None]
+    else:
+        fill = np.linspace(*colors, bottom - top, dtype="f")[:, None, :]
     patch[:] = np.rint(fill * alpha[:, :, None] + patch * (1 - alpha[:, :, None]))

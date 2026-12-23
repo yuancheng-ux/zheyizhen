@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Zheyizhen 0.3: local frame editor."""
+"""Zheyizhen 0.3.1: local frame editor."""
 import ctypes
 import os
 import sys

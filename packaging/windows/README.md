@@ -8,7 +8,7 @@
 4. 在仓库根目录执行以下命令，输出路径必须是新文件。
 
 ```powershell
-py -3.12 packaging/windows/build.py C:\build\stage C:\build\Zheyizhen-0.3.0-x64-Setup.exe --makensis C:\NSIS\makensis.exe
+py -3.12 packaging/windows/build.py C:\build\stage C:\build\Zheyizhen-0.3.1-x64-Setup.exe --makensis C:\NSIS\makensis.exe
 ```
 
-安装器写入当前用户的 `%LOCALAPPDATA%\Programs\Zheyizhen-0.3.0`，创建桌面和开始菜单快捷方式。遇到同名目录或快捷方式会停止。关闭编辑器后可在 Windows 已安装的应用中卸载。卸载清单按构建时的文件路径生成，避免将自己的项目文件放进运行目录。
+安装器写入当前用户的 `%LOCALAPPDATA%\Programs\Zheyizhen-0.3.1`，创建桌面和开始菜单快捷方式。遇到同名目录或快捷方式会停止。关闭编辑器后可在 Windows 已安装的应用中卸载。卸载清单按构建时的文件路径生成，避免将自己的项目文件放进运行目录。

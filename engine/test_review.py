@@ -16,6 +16,14 @@ SRC = Path(__file__).resolve().parents[1] / "dev" / "D03.mp4"
 
 
 class ReviewTests(unittest.TestCase):
+    def test_mosaic_moves_with_box(self):
+        img = np.zeros((100, 200, 3), np.uint8)
+        moved = img.copy()
+        finish.draw(img, (15, 10, 115, 50), "马赛克")
+        finish.draw(moved, (26, 23, 126, 63), "马赛克")
+        self.assertGreater(img[10:50, 15:115, 0].std(), 5)
+        np.testing.assert_array_equal(img[10:50, 15:115], moved[23:63, 26:126])
+
     def test_opaque_to_every_corner(self):
         for style in finish.STYLES:
             for x, y, r, b in [(0, 0, 80, 50), (78, 48, 80, 50), (9, 4, 68, 35)]:
