@@ -1,8 +1,23 @@
 # 遮一帧 · Zheyizhen
 
-**为中文录屏而生的隐私打码评测集。** 逐帧核对导出的视频，统计完整遮住的敏感事件和被误遮的普通文字。
+**为中文录屏而生的本地打码工具与评测集。** 识别中文字段、逐字输入的令牌和短时弹窗，导出静音 MP4。另附独立的离线评分工具。
 
-A Chinese screen-recording benchmark for opaque video redaction. Six synthetic clips, frame-level annotations and an offline scorer. No OCR model or audit log required.
+Local Chinese screen-recording redaction with RapidOCR, plus a separate benchmark with six synthetic clips. The scorer needs no OCR model or audit log.
+
+![实心遮挡演示，左侧为合成原片，右侧为成片](engine/demo.gif)
+
+## [试用遮一帧 v0.1](engine/) · [第二轮实测](engine/comparison/)
+
+准备 Python 3.12、FFmpeg 与 ffprobe。在仓库根目录运行以下命令。使用桌面文件选择器可改为运行 `python engine/desktop.py`。
+
+```sh
+python -m pip install -r engine/requirements.txt
+python engine/redact.py dev/D03.mp4 -o results/demo.mp4
+```
+
+**发布前请复核成片。** 遮一帧在参与调试的开发集上完整覆盖 27/27，在本地留出集上为 35/42，仍有 7 个目标事件未全程遮住。留出集由同一开发者制作，尚无独立盲测。两组均只使用模拟素材。
+
+## 中文录屏评测集
 
 ![开发集场景预览](preview.png)
 
