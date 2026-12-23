@@ -6,7 +6,20 @@ A Chinese screen-recording benchmark for opaque video redaction. Six synthetic c
 
 ![开发集场景预览](preview.png)
 
-**开发集 v0.1**　6 条视频 · 720 帧 · 27 个目标事件 · 116 个对照事件。所有身份字段均为虚构占位。当前没有正式排行榜。
+**开发集 v0.1**　6 条视频 · 720 帧 · 27 个目标事件 · 116 个对照事件。所有身份字段均为虚构占位。
+
+## [第一轮实测榜单 · OpenScrub 与 unleak CN](leaderboard/)
+
+两款工具在 7 次 100 毫秒通知中均未完整覆盖目标。开发集与留出集各有一种配置超过 2% 误遮上限。各分区独立评估，暂不设总名次。
+
+| 分区 | 配置 | 完整覆盖事件 | 普通字段误遮 | 2% 上限 |
+|---|---|---:|---:|---|
+| 开发集 | unleak CN | 5/27 | 1/116 | 通过 |
+| 开发集 | OpenScrub | 2/27 | 3/116 | 超出 |
+| 留出集 | OpenScrub | 4/42 | 2/116 | 通过 |
+| 留出集 | unleak CN | 15/42 | 3/116 | 超出 |
+
+[查看图表、配置和置信区间](leaderboard/) · [离线交互版](leaderboard/index.html) · [结果 JSON](leaderboard/results.json)
 
 ## 先跑一次自测
 
