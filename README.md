@@ -6,16 +6,16 @@ Local Chinese screen-recording redaction with RapidOCR, plus a separate benchmar
 
 ![实心遮挡演示，左侧为合成原片，右侧为成片](engine/demo.gif)
 
-## [试用遮一帧 v0.1](engine/) · [第二轮实测](engine/comparison/)
+## [试用遮一帧 v0.2 编辑器](engine/) · [自动引擎 v0.1 实测](engine/comparison/)
 
-准备 Python 3.12、FFmpeg 与 ffprobe。在仓库根目录运行以下命令。使用桌面文件选择器可改为运行 `python engine/desktop.py`。
+准备带 Tk 的 Python 3.12、FFmpeg 与 ffprobe。在仓库根目录执行以下命令，打开合成录屏后点「自动扫描」。点击时间轴检查短闪弹窗，拖动画框补遮，再导出静音副本。
 
 ```sh
 python -m pip install -r engine/requirements.txt
-python engine/redact.py dev/D03.mp4 -o results/demo.mp4
+python engine/editor.py dev/D03.mp4
 ```
 
-**发布前请复核成片。** 遮一帧在参与调试的开发集上完整覆盖 27/27，在本地留出集上为 35/42，仍有 7 个目标事件未全程遮住。留出集由同一开发者制作，尚无独立盲测。两组均只使用模拟素材。
+**发布前请复核成片。** v0.2 沿用 v0.1 自动引擎。此前未经人工补遮的结果在参与调试的开发集上完整覆盖 27/27，在本地留出集上为 35/42，仍有 7 个目标事件未全程遮住。留出集由同一开发者制作，尚无独立盲测。两组均只使用模拟素材。
 
 ## 中文录屏评测集
 
